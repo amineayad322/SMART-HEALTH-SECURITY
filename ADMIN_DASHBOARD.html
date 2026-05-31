@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Smart Health Security</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy:       #0d3d6b;
+      --navy2:      #0f4c81;
+      --navy3:      #1f78b4;
+      --sky:        #e8f4fd;
+      --bg:         #f0f5fa;
+      --surface:    #ffffff;
+      --border:     #dce8f4;
+      --text:       #111827;
+      --sub:        #4b6280;
+      --green:      #059669;
+      --green-bg:   #d1fae5;
+      --red:        #dc2626;
+      --red-bg:     #fee2e2;
+      --amber:      #d97706;
+      --amber-bg:   #fef3c7;
+      --sidebar:    260px;
+      --radius:     10px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'IBM Plex Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      font-size: 14px;
+    }
+
+    /* ───── SIDEBAR ───── */
+    .sidebar {
+      width: var(--sidebar);
+      background: var(--navy);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 50;
+      overflow: hidden;
+    }
+    .sb-top {
+      padding: 26px 22px 20px;
+      border-bottom: 1px solid rgba(255,255,255,.09);
+    }
+    .sb-logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.25;
+      letter-spacing: -.01em;
+    }
+    .sb-logo span { color: #7dd3fc; }
+    .sb-pill {
+      display: inline-block;
+      margin-top: 8px;
+      background: rgba(125,211,252,.15);
+      border: 1px solid rgba(125,211,252,.25);
+      color: #7dd3fc;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: .68rem;
+      letter-spacing: .08em;
+      padding: 2px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+    }
+    .sb-nav { flex: 1; padding: 14px 0; overflow-y: auto; }
+    .sb-section {
+      padding: 10px 22px 4px;
+      font-size: .65rem;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,.3);
+    }
+    .sb-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 22px;
+      color: rgba(255,255,255,.65);
+      font-size: .875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-left: 3px solid transparent;
+      transition: background .13s, color .13s, border-color .13s;
+      text-decoration: none;
+      user-select: none;
+    }
+    .sb-item:hover { background: rgba(255,255,255,.07); color: #fff; }
+    .sb-item.active { background: rgba(255,255,255,.1); color: #fff; border-left-color: #7dd3fc; }
+    .sb-item svg { opacity: .7; flex-shrink: 0; }
+    .sb-item.active svg { opacity: 1; }
+    .sb-foot {
+      padding: 16px 22px;
+      border-top: 1px solid rgba(255,255,255,.09);
+      font-size: .8rem;
+      color: rgba(255,255,255,.4);
+    }
+    .sb-foot strong { display: block; color: rgba(255,255,255,.75); margin-bottom: 2px; font-size: .85rem; }
+
+    /* ───── MAIN ───── */
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 13px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .topbar-left h1 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--navy); }
+    .topbar-left .crumb { font-size: .75rem; color: var(--sub); margin-top: 1px; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .clock { font-family: 'IBM Plex Mono', monospace; font-size: .75rem; color: var(--sub); }
+
+    .content { padding: 26px 28px; flex: 1; }
+
+    /* ───── BUTTONS ───── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 15px; border-radius: 8px; border: none;
+      font-family: 'IBM Plex Sans', sans-serif; font-size: .825rem; font-weight: 600;
+      cursor: pointer; transition: all .13s; text-decoration: none; white-space: nowrap;
+    }
+    .btn-primary   { background: var(--navy2); color: #fff; }
+    .btn-primary:hover { background: var(--navy); }
+    .btn-danger    { background: var(--red-bg); color: var(--red); }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-success   { background: var(--green-bg); color: var(--green); }
+    .btn-success:hover { background: #a7f3d0; }
+    .btn-ghost     { background: transparent; color: var(--navy2); border: 1.5px solid var(--border); }
+    .btn-ghost:hover { background: var(--sky); }
+    .btn-sm { padding: 5px 10px; font-size: .77rem; }
+
+    /* ───── STATS ───── */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .stat-ico {
+      width: 44px; height: 44px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .ico-blue   { background: #dbeafe; color: var(--navy2); }
+    .ico-green  { background: var(--green-bg); color: var(--green); }
+    .ico-amber  { background: var(--amber-bg); color: var(--amber); }
+    .ico-purple { background: #ede9fe; color: #7c3aed; }
+    .stat-lbl { font-size: .72rem; color: var(--sub); font-weight: 500; margin-bottom: 2px; }
+    .stat-val { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 700; line-height: 1; }
+
+    /* ───── PANELS ───── */
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 22px; }
+    .panel-hd {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .panel-title { font-family: 'Syne', sans-serif; font-size: .9rem; font-weight: 700; color: var(--navy); }
+    .panel-bd { padding: 18px; }
+    .panel-bd-0 { padding: 0; }
+
+    /* ───── TABLE ───── */
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      text-align: left; padding: 10px 14px;
+      font-size: .68rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .07em; color: var(--sub);
+      border-bottom: 1px solid var(--border);
+      background: #f8fbff;
+    }
+    tbody td {
+      padding: 11px 14px;
+      font-size: .85rem;
+      border-bottom: 1px solid #f1f5fb;
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fbff; }
+
+    /* ───── BADGES ───── */
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 20px;
+      font-size: .7rem; font-weight: 600;
+    }
+    .b-green  { background: var(--green-bg); color: #065f46; }
+    .b-red    { background: var(--red-bg);   color: #991b1b; }
+    .b-amber  { background: var(--amber-bg); color: #92400e; }
+    .b-blue   { background: #dbeafe;         color: #1e40af; }
+    .b-navy   { background: var(--sky);      color: var(--navy2); }
+
+    /* ───── ALERT ───── */
+    .alert-bar {
+      padding: 11px 16px; border-radius: 8px; font-size: .85rem; font-weight: 500;
+      margin-bottom: 18px; border-left: 4px solid; display: none;
+    }
+    .alert-ok  { background: var(--green-bg); color: #065f46; border-color: var(--green); }
+    .alert-err { background: var(--red-bg);   color: #991b1b; border-color: var(--red); }
+
+    /* ───── MODAL ───── */
+    .overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(8,20,40,.45); backdrop-filter: blur(4px);
+      z-index: 200; align-items: center; justify-content: center;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: 14px;
+      width: 100%; max-width: 460px; margin: 20px;
+      box-shadow: 0 24px 64px rgba(0,0,60,.2);
+      animation: mUp .18s ease;
+    }
+    @keyframes mUp { from { transform:translateY(18px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+    .modal-hd {
+      padding: 17px 20px 13px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: .95rem; font-weight: 700; color: var(--navy); }
+    .modal-x {
+      width: 28px; height: 28px; border-radius: 6px; background: var(--bg);
+      border: none; cursor: pointer; display: flex; align-items: center;
+      justify-content: center; color: var(--sub); font-size: 1rem;
+    }
+    .modal-x:hover { background: #e5eef8; }
+    .modal-bd { padding: 18px 20px; }
+    .modal-ft { padding: 13px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+
+    /* ───── FORM ───── */
+    .fg { margin-bottom: 13px; }
+    .fg label { display: block; font-size: .78rem; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+    .fi {
+      width: 100%; padding: 8px 11px;
+      border: 1.5px solid var(--border); border-radius: 7px;
+      font-family: 'IBM Plex Sans', sans-serif; font-size: .875rem; color: var(--text);
+      background: var(--surface); transition: border-color .13s;
+    }
+    .fi:focus { outline: none; border-color: var(--navy3); }
+    .fi-mono { font-family: 'IBM Plex Mono', monospace; }
+    .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* ───── CONFIG CARDS ───── */
+    .cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .cfg-card {
+      border: 1.5px solid var(--border); border-radius: var(--radius); padding: 15px;
+      transition: border-color .13s, box-shadow .13s;
+    }
+    .cfg-card:hover { border-color: var(--navy3); box-shadow: 0 2px 10px rgba(31,120,180,.1); }
+    .cfg-name { font-family: 'Syne', sans-serif; font-size: .9rem; font-weight: 700; color: var(--navy); margin-bottom: 10px; }
+    .cfg-inputs { display: flex; gap: 8px; margin-bottom: 8px; }
+    .cfg-inputs input {
+      flex: 1; padding: 6px 8px; border: 1.5px solid var(--border); border-radius: 6px;
+      font-family: 'IBM Plex Mono', monospace; font-size: .8rem; color: var(--text);
+      background: var(--surface);
+    }
+    .cfg-inputs input:focus { outline: none; border-color: var(--navy3); }
+    .cfg-foot { display: flex; align-items: center; justify-content: space-between; }
+    .cfg-unit { font-family: 'IBM Plex Mono', monospace; font-size: .7rem; color: var(--sub); }
+
+    /* ───── STATUS DOT ───── */
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: middle; }
+    .dot-green  { background: var(--green); box-shadow: 0 0 0 3px rgba(5,150,105,.18); }
+    .dot-amber  { background: var(--amber); box-shadow: 0 0 0 3px rgba(217,119,6,.18); }
+    .dot-red    { background: var(--red);   box-shadow: 0 0 0 3px rgba(220,38,38,.18); }
+
+    /* ───── PAGES ───── */
+    .pg { display: none; }
+    .pg.on { display: block; }
+
+    /* ───── QUICK ACTIONS ───── */
+    .qa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .qa-card {
+      border: 1.5px solid var(--border); border-radius: var(--radius); padding: 16px;
+      cursor: pointer; transition: all .13s; background: var(--surface);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .qa-card:hover { border-color: var(--navy3); background: var(--sky); transform: translateY(-1px); }
+    .qa-ico {
+      width: 38px; height: 38px; border-radius: 9px; background: var(--sky);
+      display: flex; align-items: center; justify-content: center; color: var(--navy2);
+    }
+    .qa-label { font-family: 'Syne', sans-serif; font-size: .85rem; font-weight: 700; color: var(--navy); }
+    .qa-desc  { font-size: .75rem; color: var(--sub); }
+  </style>
+</head>
+<body>
+
+<!-- ══════════ SIDEBAR ══════════ -->
+<aside class="sidebar">
+  <div class="sb-top">
+    <div class="sb-logo">Smart<span>Health</span><br>Security</div>
+    <div class="sb-pill">Administrator</div>
+  </div>
+
+  <nav class="sb-nav">
+    <div class="sb-section">Overview</div>
+    <a class="sb-item active" onclick="go('dash',this)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+
+    <div class="sb-section">Devices</div>
+    <a class="sb-item" onclick="go('devices',this)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>
+      Manage Devices
+    </a>
+    <a class="sb-item" onclick="go('status',this)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Device Status
+    </a>
+
+    <div class="sb-section">Health</div>
+    <a class="sb-item" onclick="go('configs',this)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      Health Configs
+    </a>
+
+    <div class="sb-section">System</div>
+    <a class="sb-item" onclick="go('logs',this)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Activity Log
+    </a>
+    <a class="sb-item" href="HOME.html">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Back to Home
+    </a>
+    <a class="sb-item" onclick="doLogout()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Logout
+    </a>
+  </nav>
+
+  <div class="sb-foot">
+    <strong id="sbName">Admin</strong>
+    <span id="sbOrg">Smart Health Security</span>
+  </div>
+</aside>
+
+<!-- ══════════ MAIN ══════════ -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 id="pgTitle">Dashboard</h1>
+      <div class="crumb" id="pgCrumb">Admin / Overview</div>
+    </div>
+    <div class="topbar-right">
+      <span class="clock" id="clock"></span>
+    </div>
+  </header>
+
+  <div class="content">
+    <div class="alert-bar" id="alertBar"></div>
+
+    <!-- ════ DASHBOARD ════ -->
+    <div class="pg on" id="pg-dash">
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-ico ico-blue">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>
+          </div>
+          <div><div class="stat-lbl">Total Devices</div><div class="stat-val" id="s-total">—</div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-ico ico-green">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <div><div class="stat-lbl">Online</div><div class="stat-val" id="s-online">—</div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-ico ico-amber">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div><div class="stat-lbl">Warnings</div><div class="stat-val" id="s-warn">—</div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-ico ico-purple">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </div>
+          <div><div class="stat-lbl">Health Params</div><div class="stat-val" id="s-params">—</div></div>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:22px">
+        <div class="panel-hd"><div class="panel-title">Quick Actions</div></div>
+        <div class="panel-bd">
+          <div class="qa-grid">
+            <div class="qa-card" onclick="go('devices',navEl('devices'));openAddDev()">
+              <div class="qa-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+              <div class="qa-label">Add Device</div>
+              <div class="qa-desc">Register a new health monitoring device</div>
+            </div>
+            <div class="qa-card" onclick="go('status',navEl('status'))">
+              <div class="qa-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+              <div class="qa-label">Check Status</div>
+              <div class="qa-desc">View live status of all devices</div>
+            </div>
+            <div class="qa-card" onclick="go('configs',navEl('configs'));openAddCfg()">
+              <div class="qa-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg></div>
+              <div class="qa-label">Configure Health</div>
+              <div class="qa-desc">Set monitoring thresholds and units</div>
+            </div>
+            <div class="qa-card" onclick="openM('m-ident')">
+              <div class="qa-ico"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
+              <div class="qa-label">Identify device</div>
+              <div class="qa-desc">Register or mark a device by serial number</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">Recent Devices</div>
+          <button class="btn btn-ghost btn-sm" onclick="go('devices',navEl('devices'))">View All</button>
+        </div>
+        <div class="panel-bd-0">
+          <table>
+            <thead><tr><th>Name</th><th>Type</th><th>Serial</th><th>Status</th></tr></thead>
+            <tbody id="dash-dev-tbody"><tr><td colspan="4" style="text-align:center;padding:22px;color:var(--sub)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ MANAGE DEVICES ════ -->
+    <div class="pg" id="pg-devices">
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">Device Registry</div>
+          <button class="btn btn-primary btn-sm" onclick="openAddDev()">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Device
+          </button>
+        </div>
+        <div class="panel-bd-0">
+          <table>
+            <thead><tr><th>#</th><th>Name</th><th>Type</th><th>Serial Number</th><th>Actions</th></tr></thead>
+            <tbody id="dev-tbody"><tr><td colspan="5" style="text-align:center;padding:22px;color:var(--sub)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ DEVICE STATUS ════ -->
+    <div class="pg" id="pg-status">
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">Live Device Status</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadDevs()">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.18-6.81"/></svg>
+            Refresh
+          </button>
+        </div>
+        <div class="panel-bd-0">
+          <table>
+            <thead><tr><th>Name</th><th>Type</th><th>Serial</th><th>Status</th><th>Signal</th><th>Last Checked</th></tr></thead>
+            <tbody id="stat-tbody"><tr><td colspan="6" style="text-align:center;padding:22px;color:var(--sub)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ ACTIVITY LOG ════ -->
+    <div class="pg" id="pg-logs">
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">System activity log</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadLogs()">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.18-6.81"/></svg>
+            Refresh
+          </button>
+        </div>
+        <div class="panel-bd-0">
+          <table>
+            <thead><tr><th>Time</th><th>Actor</th><th>Role</th><th>Action</th><th>Details</th></tr></thead>
+            <tbody id="logs-tbody"><tr><td colspan="5" style="text-align:center;padding:22px;color:var(--sub)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ HEALTH CONFIGS ════ -->
+    <div class="pg" id="pg-configs">
+      <div class="panel" style="margin-bottom:18px">
+        <div class="panel-hd"><div class="panel-title">Alert polling interval</div></div>
+        <div class="panel-bd" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+          <label style="font-size:.82rem;color:var(--sub)">Seconds between checks (30–86400)</label>
+          <input class="fi fi-mono" id="poll-sec" type="number" min="30" max="86400" style="max-width:140px" />
+          <button class="btn btn-primary btn-sm" onclick="savePoll()">Save interval</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">Health Monitoring Thresholds</div>
+          <button class="btn btn-primary btn-sm" onclick="openAddCfg()">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Parameter
+          </button>
+        </div>
+        <div class="panel-bd">
+          <div class="cfg-grid" id="cfg-grid"><div style="color:var(--sub)">Loading…</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ════ MODAL: Add Device ════ -->
+<div class="overlay" id="m-adddev">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-title">Add New Device</div>
+      <button class="modal-x" onclick="closeM('m-adddev')">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="fg"><label>Device Name</label>
+        <input class="fi" id="ad-name" type="text" placeholder="e.g. SmartWatch Pro A1" />
+      </div>
+      <div class="fg"><label>Device Type</label>
+        <select class="fi" id="ad-type">
+          <option value="" disabled selected>Select type</option>
+          <option>Smart Watch</option>
+          <option>Glucose Monitor</option>
+          <option>Heart Sensor</option>
+          <option>Blood Pressure Monitor</option>
+          <option>Smart Thermometer</option>
+          <option>Pulse Oximeter</option>
+          <option>ECG Patch</option>
+          <option>Smart Inhaler</option>
+          <option>Medication Dispenser</option>
+        </select>
+      </div>
+      <div class="fg"><label>Serial Number</label>
+        <input class="fi fi-mono" id="ad-serial" type="text" placeholder="e.g. SN-2026-00142" />
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeM('m-adddev')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAddDev()">Add Device</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL: Delete Device ════ -->
+<div class="overlay" id="m-deldev">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-title">Confirm Deletion</div>
+      <button class="modal-x" onclick="closeM('m-deldev')">✕</button>
+    </div>
+    <div class="modal-bd">
+      <p style="font-size:.9rem;line-height:1.6;color:var(--text)">
+        Remove <strong id="del-name"></strong> from the registry?<br>
+        <span style="color:var(--sub);font-size:.82rem">This action cannot be undone.</span>
+      </p>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeM('m-deldev')">Cancel</button>
+      <button class="btn btn-danger" onclick="submitDelDev()">Delete Device</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL: Add/Edit Config ════ -->
+<div class="overlay" id="m-cfg">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-title" id="m-cfg-title">Add Health Parameter</div>
+      <button class="modal-x" onclick="closeM('m-cfg')">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="fg"><label>Parameter Name</label>
+        <input class="fi" id="cfg-param" type="text" placeholder="e.g. Heart Rate" />
+      </div>
+      <div class="frow">
+        <div class="fg"><label>Min Value</label>
+          <input class="fi fi-mono" id="cfg-min" type="number" placeholder="60" />
+        </div>
+        <div class="fg"><label>Max Value</label>
+          <input class="fi fi-mono" id="cfg-max" type="number" placeholder="100" />
+        </div>
+      </div>
+      <div class="fg"><label>Unit</label>
+        <input class="fi" id="cfg-unit" type="text" placeholder="e.g. bpm, mmHg, °C, %" />
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeM('m-cfg')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitCfg()">Save Parameter</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODAL: Identify device ════ -->
+<div class="overlay" id="m-ident">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-title">Identify personal device</div>
+      <button class="modal-x" onclick="closeM('m-ident')">✕</button>
+    </div>
+    <div class="modal-bd">
+      <div class="fg"><label>Serial number</label>
+        <input class="fi fi-mono" id="id-serial" type="text" placeholder="e.g. SN-2026-00142" />
+      </div>
+      <div class="fg"><label>Name (optional)</label>
+        <input class="fi" id="id-name" type="text" placeholder="Device display name" />
+      </div>
+      <div class="fg"><label>Type (optional)</label>
+        <input class="fi" id="id-type" type="text" placeholder="e.g. Smart Watch" />
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn-ghost" onclick="closeM('m-ident')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitIdentify()">Register / identify</button>
+    </div>
+  </div>
+</div>
+
+<script src="xampp-check.js"></script>
+<script>
+/* ── Clock ── */
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+}, 1000);
+document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+
+/* ── Page meta ── */
+const PAGES = {
+  dash:    ['Dashboard',    'Admin / Overview'],
+  devices: ['Manage Devices','Admin / Devices'],
+  status:  ['Device Status', 'Admin / Device Status'],
+  configs: ['Health Configs','Admin / Health Configurations'],
+  logs:    ['Activity Log', 'Admin / System'],
+};
+
+function navEl(page) {
+  return document.querySelector(`.sb-item[onclick*="${page}"]`);
+}
+
+function go(page, el) {
+  document.querySelectorAll('.pg').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.sb-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('pg-' + page).classList.add('on');
+  if (el) el.classList.add('active');
+  const [title, crumb] = PAGES[page];
+  document.getElementById('pgTitle').textContent  = title;
+  document.getElementById('pgCrumb').textContent  = crumb;
+  hideAlert();
+  if (page === 'devices' || page === 'status' || page === 'dash') loadDevs();
+  if (page === 'configs' || page === 'dash') loadCfgs();
+  if (page === 'logs') loadLogs();
+}
+
+/* ── Alert ── */
+function alert2(msg, type) {
+  const b = document.getElementById('alertBar');
+  b.textContent = msg;
+  b.className = 'alert-bar ' + (type === 'ok' ? 'alert-ok' : 'alert-err');
+  b.style.display = 'block';
+  clearTimeout(alert2._t);
+  alert2._t = setTimeout(hideAlert, 4500);
+}
+function hideAlert() { document.getElementById('alertBar').style.display = 'none'; }
+
+/* ── Modals ── */
+function openM(id) { document.getElementById(id).classList.add('open'); }
+function closeM(id) { document.getElementById(id).classList.remove('open'); }
+
+/* ── Simulated status (deterministic per ID so it doesn't flicker) ── */
+const ST_MAP = {};
+const ST = ['Online','Online','Online','Online','Warning','Offline'];
+function getStatus(id) {
+  if (!ST_MAP[id]) ST_MAP[id] = ST[id % ST.length];
+  return ST_MAP[id];
+}
+function statusBadge(s) {
+  if (s === 'Online')  return `<span class="badge b-green"><span class="dot dot-green"></span>Online</span>`;
+  if (s === 'Warning') return `<span class="badge b-amber"><span class="dot dot-amber"></span>Warning</span>`;
+  return `<span class="badge b-red"><span class="dot dot-red"></span>Offline</span>`;
+}
+function signalBar(s) {
+  const lvl = s === 'Online' ? 4 : s === 'Warning' ? 2 : 0;
+  const color = s === 'Online' ? 'var(--green)' : s === 'Warning' ? 'var(--amber)' : 'var(--red)';
+  return `<span style="display:inline-flex;gap:2px;align-items:flex-end">
+    ${[1,2,3,4].map(i => `<span style="width:4px;height:${5+i*3}px;border-radius:2px;background:${i<=lvl?color:'var(--border)'}"></span>`).join('')}
+  </span>`;
+}
+
+/* ── DEMO DATA fallback ── */
+const DEMO_DEVS = [
+  {id:1, name:'SmartWatch A1',   type:'Smart Watch',           serial_number:'SN-2026-00101'},
+  {id:2, name:'GlucoSense X2',   type:'Glucose Monitor',       serial_number:'SN-2026-00102'},
+  {id:3, name:'CardioTrack 3',   type:'Heart Sensor',          serial_number:'SN-2026-00103'},
+  {id:4, name:'OxyPulse Mini',   type:'Pulse Oximeter',        serial_number:'SN-2026-00104'},
+  {id:5, name:'BPGuard Pro',     type:'Blood Pressure Monitor',serial_number:'SN-2026-00105'},
+  {id:6, name:'TempScan T1',     type:'Smart Thermometer',     serial_number:'SN-2026-00106'},
+];
+const DEMO_CFGS = [
+  {parameter:'Heart Rate',     min_value:60,  max_value:100, unit:'bpm'},
+  {parameter:'Blood Pressure', min_value:90,  max_value:140, unit:'mmHg'},
+  {parameter:'Body Temperature',min_value:36, max_value:38,  unit:'°C'},
+  {parameter:'SpO2',           min_value:95,  max_value:100, unit:'%'},
+  {parameter:'Blood Glucose',  min_value:70,  max_value:140, unit:'mg/dL'},
+  {parameter:'Respiratory Rate',min_value:12, max_value:20,  unit:'br/min'},
+];
+
+let _devs = null, _cfgs = null;
+
+/* ── Load Devices ── */
+function loadDevs() {
+  hsGetJson('api/admin-actions.php?action=list_devices')
+    .then(r => {
+      if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+      if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+      if (!r.httpOk || !r.data.ok) throw new Error((r.data && r.data.error) || 'load');
+      renderDevs(r.data.devices || []);
+    })
+    .catch(() => { alert2('Could not load devices. Check you are logged in as admin.', 'err'); renderDevs([]); });
+}
+
+function renderDevs(devs) {
+  _devs = devs;
+  // stats
+  const online  = devs.filter(d => getStatus(d.id) === 'Online').length;
+  const warning = devs.filter(d => getStatus(d.id) === 'Warning').length;
+  document.getElementById('s-total').textContent  = devs.length;
+  document.getElementById('s-online').textContent = online;
+  document.getElementById('s-warn').textContent   = warning;
+
+  // dash table (last 6)
+  const slice = devs.slice(-6);
+  document.getElementById('dash-dev-tbody').innerHTML = slice.length
+    ? slice.map(d => `<tr>
+        <td style="font-weight:600">${d.name}</td>
+        <td><span class="badge b-navy">${d.type}</span></td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--sub)">${d.serial_number}</td>
+        <td>${statusBadge(getStatus(d.id))}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="4" style="text-align:center;padding:22px;color:var(--sub)">No devices yet.</td></tr>`;
+
+  // manage table
+  document.getElementById('dev-tbody').innerHTML = devs.length
+    ? devs.map(d => `<tr>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--sub)">${d.id}</td>
+        <td style="font-weight:600">${d.name}</td>
+        <td><span class="badge b-navy">${d.type}</span></td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--sub)">${d.serial_number}</td>
+        <td>
+          <button class="btn btn-danger btn-sm" onclick="confirmDel(${d.id},'${d.name.replace(/'/g,"\\'")}')">
+            <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            Delete
+          </button>
+        </td>
+      </tr>`).join('')
+    : `<tr><td colspan="5" style="text-align:center;padding:22px;color:var(--sub)">No devices registered.</td></tr>`;
+
+  // status table
+  const now = new Date().toLocaleTimeString();
+  document.getElementById('stat-tbody').innerHTML = devs.length
+    ? devs.map(d => `<tr>
+        <td style="font-weight:600">${d.name}</td>
+        <td>${d.type}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--sub)">${d.serial_number}</td>
+        <td>${statusBadge(getStatus(d.id))}</td>
+        <td>${signalBar(getStatus(d.id))}</td>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--sub)">${now}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="6" style="text-align:center;padding:22px;color:var(--sub)">No devices.</td></tr>`;
+}
+
+/* ── Add Device ── */
+function openAddDev() { openM('m-adddev'); }
+
+function submitAddDev() {
+  const name   = document.getElementById('ad-name').value.trim();
+  const type   = document.getElementById('ad-type').value;
+  const serial = document.getElementById('ad-serial').value.trim();
+  if (!name || !type || !serial) { alert2('Fill in all fields.', 'err'); return; }
+
+  hsPostJson('api/admin-actions.php', { action:'add_device', name, type, serial })
+    .then(r => {
+      if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+      if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+      if (!r.httpOk || !r.data.ok) throw new Error((r.data && r.data.error) || 'Request failed');
+      closeM('m-adddev');
+      ['ad-name','ad-serial'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('ad-type').value = '';
+      alert2('Device added successfully.', 'ok');
+      loadDevs();
+    })
+    .catch(e => alert2(e.message || 'Could not add device (demo mode — run under XAMPP).', 'err'));
+}
+
+/* ── Delete Device ── */
+let _delId = null;
+function confirmDel(id, name) {
+  _delId = id;
+  document.getElementById('del-name').textContent = name;
+  openM('m-deldev');
+}
+function submitDelDev() {
+  hsPostJson('api/admin-actions.php', { action:'delete_device', id: _delId })
+    .then(r => {
+      if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+      if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+      if (!r.httpOk || !r.data.ok) throw new Error((r.data && r.data.error) || 'Request failed');
+      closeM('m-deldev');
+      delete ST_MAP[_delId];
+      alert2('Device removed.', 'ok');
+      loadDevs();
+    })
+    .catch(e => alert2(e.message || 'Could not delete (demo mode).', 'err'));
+}
+
+/* ── Load Configs ── */
+function loadPollSetting() {
+  hsGetJson('api/admin-actions.php?action=get_settings').then(r => {
+    if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+    if (r.status === 401 || r.status === 403) return;
+    if (!r.httpOk || !r.data.ok) return;
+    const s = (r.data.settings && r.data.settings.alert_poll_interval_seconds) || '300';
+    const el = document.getElementById('poll-sec');
+    if (el) el.value = s;
+  }).catch(function () {});
+}
+
+function loadCfgs() {
+  loadPollSetting();
+  hsGetJson('api/admin-actions.php?action=list_config')
+    .then(r => {
+      if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+      if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+      if (!r.httpOk || !r.data.ok) throw new Error((r.data && r.data.error) || 'load');
+      const cfgs = r.data.configs || [];
+      renderCfgs(cfgs.length ? cfgs : DEMO_CFGS);
+    })
+    .catch(() => renderCfgs(DEMO_CFGS));
+}
+
+function loadLogs() {
+  hsGetJson('api/admin-actions.php?action=list_logs&limit=150')
+    .then(r => {
+      if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+      if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+      if (!r.httpOk || !r.data.ok) throw new Error((r.data && r.data.error) || 'load');
+      const rows = r.data.logs || [];
+      const tb = document.getElementById('logs-tbody');
+      tb.innerHTML = rows.length ? rows.map(l => `<tr>
+        <td style="font-family:'IBM Plex Mono',monospace;font-size:.75rem;color:var(--sub)">${l.created_at}</td>
+        <td>${l.actor_email}</td>
+        <td><span class="badge b-navy">${l.actor_role}</span></td>
+        <td style="font-weight:600">${l.action}</td>
+        <td style="font-size:.8rem;color:var(--sub)">${String(l.details || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</td>
+      </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;padding:22px;color:var(--sub)">No log entries yet.</td></tr>';
+    })
+    .catch(() => {
+      document.getElementById('logs-tbody').innerHTML = '<tr><td colspan="5" style="text-align:center;padding:22px;color:var(--sub)">Could not load logs.</td></tr>';
+    });
+}
+
+function savePoll() {
+  const sec = parseInt(document.getElementById('poll-sec').value, 10);
+  if (isNaN(sec) || sec < 30 || sec > 86400) { alert2('Enter seconds between 30 and 86400.', 'err'); return; }
+  hsPostJson('api/admin-actions.php', { action: 'set_poll_interval', seconds: sec })
+    .then(r => {
+      if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+      if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+      if (!r.httpOk || !r.data.ok) throw new Error(r.data.error);
+      alert2('Polling interval saved.', 'ok');
+    })
+    .catch(e => alert2(e.message || 'Save failed.', 'err'));
+}
+
+function submitIdentify() {
+  const serial = document.getElementById('id-serial').value.trim();
+  const name = document.getElementById('id-name').value.trim();
+  const type = document.getElementById('id-type').value.trim();
+  if (!serial) { alert2('Serial number is required.', 'err'); return; }
+  hsPostJson('api/admin-actions.php', { action: 'identify_device', serial, name, type })
+    .then(r => {
+      if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+      if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+      if (!r.httpOk || !r.data.ok) throw new Error(r.data.error);
+      closeM('m-ident');
+      ['id-serial','id-name','id-type'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+      alert2('Device identified successfully.', 'ok');
+      loadDevs();
+      loadLogs();
+    })
+    .catch(e => alert2(e.message || 'Identify failed.', 'err'));
+}
+
+function renderCfgs(cfgs) {
+  _cfgs = cfgs;
+  document.getElementById('s-params').textContent = cfgs.length;
+  const grid = document.getElementById('cfg-grid');
+  if (!cfgs.length) {
+    grid.innerHTML = '<div style="color:var(--sub)">No health parameters configured.</div>';
+    return;
+  }
+  grid.innerHTML = cfgs.map(c => {
+    const key = c.parameter.replace(/\W/g,'_');
+    return `<div class="cfg-card">
+      <div class="cfg-name">${c.parameter}</div>
+      <div style="font-size:.7rem;color:var(--sub);margin-bottom:8px;font-family:'IBM Plex Mono',monospace">
+        Normal range: ${c.min_value} – ${c.max_value} ${c.unit}
+      </div>
+      <div class="cfg-inputs">
+        <input type="number" id="cmin_${key}" value="${c.min_value}" placeholder="Min" title="Min value" />
+        <input type="number" id="cmax_${key}" value="${c.max_value}" placeholder="Max" title="Max value" />
+      </div>
+      <div class="cfg-foot">
+        <span class="cfg-unit">${c.unit}</span>
+        <button class="btn btn-success btn-sm" onclick="saveInline('${c.parameter}','${c.unit}','${key}')">Save</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function saveInline(param, unit, key) {
+  const min = parseFloat(document.getElementById('cmin_'+key).value);
+  const max = parseFloat(document.getElementById('cmax_'+key).value);
+  if (isNaN(min) || isNaN(max) || min >= max) { alert2('Enter valid min < max values.', 'err'); return; }
+  hsPostJson('api/admin-actions.php', { action:'update_config', parameter:param, min, max, unit })
+    .then(r => {
+      if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+      if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+      if (!r.httpOk || !r.data.ok) throw new Error((r.data && r.data.error) || 'Request failed');
+      alert2(`"${param}" updated.`, 'ok');
+    })
+    .catch((e) => alert2(e.message || 'Update failed.', 'err'));
+}
+
+/* ── Add Config Modal ── */
+function openAddCfg() {
+  ['cfg-param','cfg-min','cfg-max','cfg-unit'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('m-cfg-title').textContent = 'Add Health Parameter';
+  openM('m-cfg');
+}
+
+function submitCfg() {
+  const parameter = document.getElementById('cfg-param').value.trim();
+  const min  = parseFloat(document.getElementById('cfg-min').value);
+  const max  = parseFloat(document.getElementById('cfg-max').value);
+  const unit = document.getElementById('cfg-unit').value.trim();
+  if (!parameter || isNaN(min) || isNaN(max) || !unit) { alert2('Fill in all fields.', 'err'); return; }
+  if (min >= max) { alert2('Min must be less than Max.', 'err'); return; }
+
+  hsPostJson('api/admin-actions.php', { action:'update_config', parameter, min, max, unit })
+    .then(r => {
+      if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+      if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+      if (!r.httpOk || !r.data.ok) throw new Error((r.data && r.data.error) || 'Request failed');
+      closeM('m-cfg');
+      alert2(`"${parameter}" saved.`, 'ok');
+      loadCfgs();
+    })
+    .catch((e) => { alert2(e.message || 'Save failed.', 'err'); });
+}
+
+/* ── Logout ── */
+function doLogout() {
+  if (!confirm('Log out of the admin panel?')) return;
+  hsPostJson('api/logout.php', {}).finally(function () { window.location.href = 'login.html'; });
+}
+
+/* ── Init ── */
+hsGetJson('api/session.php').then(function (r) {
+  if (!r.data || !r.data.ok || r.data.role !== 'admin') {
+    renderDevs([]);
+    renderCfgs([]);
+    var ltb = document.getElementById('logs-tbody');
+    if (ltb) ltb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:22px;color:var(--sub)">Sign in as administrator to view logs.</td></tr>';
+    window.location.href = 'login.html';
+    return;
+  }
+  var n = document.getElementById('sbName');
+  if (n) n.textContent = r.data.name || r.data.email || 'Admin';
+  loadDevs();
+  loadCfgs();
+  loadLogs();
+}).catch(function () { window.location.href = 'login.html'; });
+</script>
+</body>
+</html>

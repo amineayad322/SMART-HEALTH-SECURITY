@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Setup — Smart Health Security</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { --navy:#0d3d6b; --navy2:#0f4c81; --navy3:#1f78b4; --sky:#e8f4fd; --bg:#f0f5fa; --surface:#fff; --border:#dce8f4; --text:#111827; --sub:#4b6280; --red:#dc2626; --red-bg:#fee2e2; --radius:10px; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 56px; }
+    .topbar-logo { font-family: 'Syne', sans-serif; font-size: .95rem; font-weight: 800; color: var(--navy); text-decoration: none; }
+    .topbar-logo span { color: var(--navy3); }
+    .topbar a.back { font-size: .85rem; font-weight: 600; color: var(--sub); text-decoration: none; padding: 6px 12px; border-radius: 7px; }
+    .topbar a.back:hover { background: var(--sky); color: var(--navy2); }
+    .page { flex: 1; display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 32px rgba(13,61,107,.1); padding: 36px; width: 100%; max-width: 600px; }
+    .card-title { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+    .card-sub   { font-size: .875rem; color: var(--sub); margin-bottom: 28px; }
+
+    /* Role picker */
+    .role-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 4px; }
+    .role-btn { border: 2px solid var(--border); border-radius: 10px; padding: 18px 16px; cursor: pointer; background: var(--surface); transition: all .13s; text-align: left; display: flex; align-items: center; gap: 12px; font-family: 'IBM Plex Sans', sans-serif; }
+    .role-btn:hover { border-color: var(--navy3); background: var(--sky); }
+    .role-btn-ico { width: 40px; height: 40px; border-radius: 9px; background: var(--sky); color: var(--navy2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .role-btn-label { font-size: .9rem; font-weight: 700; color: var(--navy); }
+    .role-btn-desc  { font-size: .75rem; color: var(--sub); margin-top: 2px; }
+
+    /* Form panel */
+    .form-panel { display: none; margin-top: 26px; padding-top: 26px; border-top: 1px solid var(--border); }
+    .form-panel.visible { display: block; }
+    .form-panel-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--navy); margin-bottom: 18px; }
+    .fg { margin-bottom: 16px; }
+    .fg label { display: block; font-size: .78rem; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+    .fi { width: 100%; padding: 10px 13px; border: 1.5px solid var(--border); border-radius: 8px; font-family: 'IBM Plex Sans', sans-serif; font-size: .9rem; color: var(--text); background: var(--surface); transition: border-color .13s; }
+    .fi:focus { outline: none; border-color: var(--navy3); box-shadow: 0 0 0 3px rgba(31,120,180,.1); }
+    .hint { margin-top: 5px; font-size: .78rem; color: var(--sub); }
+    .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media(max-width:540px){ .frow { grid-template-columns: 1fr; } .role-pick { grid-template-columns: 1fr; } }
+    .btn { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 11px; border-radius: 9px; font-family: 'IBM Plex Sans', sans-serif; font-size: .9rem; font-weight: 600; cursor: pointer; border: none; transition: all .13s; margin-top: 6px; }
+    .btn-primary { background: var(--navy2); color: #fff; }
+    .btn-primary:hover { background: var(--navy); }
+    .card-links { margin-top: 20px; }
+    .card-links a { font-size: .82rem; color: var(--navy2); text-decoration: none; font-weight: 600; }
+    .card-links a:hover { text-decoration: underline; }
+
+    /* Modal */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(8,20,40,.5); backdrop-filter: blur(4px); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+    .overlay.open { display: flex; }
+    .modal { background: var(--surface); border-radius: 14px; width: 100%; max-width: 420px; box-shadow: 0 24px 64px rgba(0,0,60,.2); }
+    .modal-hd { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .modal-title { font-family: 'Syne', sans-serif; font-size: .95rem; font-weight: 700; color: var(--navy); }
+    .modal-x { width: 28px; height: 28px; border-radius: 6px; background: var(--bg); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--sub); font-size: 1rem; }
+    .modal-x:hover { background: #e5eef8; }
+    .modal-bd { padding: 20px; }
+    .modal-bd p { font-size: .875rem; color: var(--sub); margin-bottom: 14px; }
+    .modal-ft { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+    .btn-ghost { background: var(--bg); color: var(--sub); border: 1.5px solid var(--border); border-radius: 8px; padding: 9px 16px; font-family: 'IBM Plex Sans', sans-serif; font-size: .875rem; font-weight: 600; cursor: pointer; }
+    .btn-ghost:hover { background: #e5eef8; }
+    .btn-modal { background: var(--navy2); color: #fff; border: none; border-radius: 8px; padding: 9px 16px; font-family: 'IBM Plex Sans', sans-serif; font-size: .875rem; font-weight: 600; cursor: pointer; }
+    .btn-modal:hover { background: var(--navy); }
+  </style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="topbar-logo" href="HOME.html">Smart<span>Health</span> Security</a>
+  <a class="back" href="HOME.html">← Back to Home</a>
+</nav>
+<div class="page">
+  <div class="card">
+    <div class="card-title">Staff Setup</div>
+    <div class="card-sub">Choose your role, then enter the invitation code provided by your organization.</div>
+
+    <div class="role-pick">
+      <button type="button" class="role-btn" id="btnAdmin">
+        <div class="role-btn-ico">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        </div>
+        <div>
+          <div class="role-btn-label">Administrator</div>
+          <div class="role-btn-desc">Full system access</div>
+        </div>
+      </button>
+      <button type="button" class="role-btn" id="btnDoctor">
+        <div class="role-btn-ico">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </div>
+        <div>
+          <div class="role-btn-label">Clinical Staff</div>
+          <div class="role-btn-desc">Doctor / nurse access</div>
+        </div>
+      </button>
+    </div>
+
+    <!-- Admin form -->
+    <div class="form-panel" id="adminPanel">
+      <div class="form-panel-title">Administrator Registration</div>
+      <div class="frow">
+        <div class="fg"><label for="adminFullName">Full Name</label><input class="fi" id="adminFullName" type="text" required /></div>
+        <div class="fg"><label for="adminOrg">Organization</label><input class="fi" id="adminOrg" type="text" required /></div>
+      </div>
+      <div class="fg"><label for="adminEmail">Work Email</label><input class="fi" id="adminEmail" type="email" required /></div>
+      <div class="fg">
+        <label for="adminPassword">Password</label>
+        <input class="fi" id="adminPassword" type="password" required />
+        <div class="hint">At least 8 characters with uppercase, lowercase, a number, and a symbol (e.g. ! @ #).</div>
+      </div>
+      <button class="btn btn-primary" type="button" id="btnAdminSubmit">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Create Administrator Account
+      </button>
+    </div>
+
+    <!-- Doctor form -->
+    <div class="form-panel" id="doctorPanel">
+      <div class="form-panel-title">Clinical Staff Registration</div>
+      <div class="frow">
+        <div class="fg"><label for="docFullName">Full Name</label><input class="fi" id="docFullName" type="text" required /></div>
+        <div class="fg"><label for="docSpecialty">Specialty</label><input class="fi" id="docSpecialty" type="text" required placeholder="e.g. Cardiology" /></div>
+      </div>
+      <div class="fg"><label for="docEmail">Work Email</label><input class="fi" id="docEmail" type="email" required /></div>
+      <div class="frow">
+        <div class="fg"><label for="docOrg">Organization</label><input class="fi" id="docOrg" type="text" required /></div>
+        <div class="fg"><label for="docLicense">License ID</label><input class="fi" id="docLicense" type="text" required /></div>
+      </div>
+      <div class="fg">
+        <label for="docPassword">Password</label>
+        <input class="fi" id="docPassword" type="password" required />
+        <div class="hint">At least 8 characters with uppercase, lowercase, a number, and a symbol (e.g. ! @ #).</div>
+      </div>
+      <button class="btn btn-primary" type="button" id="btnDoctorSubmit">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Create Clinical Account
+      </button>
+    </div>
+
+    <div class="card-links"><a href="login.html">Already registered? Sign in</a></div>
+  </div>
+</div>
+
+<!-- Invitation code modal -->
+<div class="overlay" id="inviteModal">
+  <div class="modal">
+    <div class="modal-hd">
+      <div class="modal-title" id="inviteTitle">Invitation Code</div>
+      <button class="modal-x" id="inviteClose">✕</button>
+    </div>
+    <div class="modal-bd">
+      <p>Enter the invitation code provided by your organization to proceed.</p>
+      <div class="fg" style="margin-bottom:0">
+        <label for="inviteCode">Invitation Code</label>
+        <input class="fi" type="password" id="inviteCode" autocomplete="off" placeholder="Enter code…" />
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn-ghost" id="inviteCancel">Cancel</button>
+      <button class="btn-modal" id="inviteSubmit">Continue</button>
+    </div>
+  </div>
+</div>
+
+<script src="xampp-check.js"></script>
+<script>
+(function () {
+  var pendingRole = '';
+  var modal = document.getElementById('inviteModal');
+  function validatePassword(p) {
+    if (p.length < 8) return 'Password must be at least 8 characters.';
+    if (!/[a-z]/.test(p)) return 'Include a lowercase letter.';
+    if (!/[A-Z]/.test(p)) return 'Include an uppercase letter.';
+    if (!/[0-9]/.test(p)) return 'Include a number.';
+    if (!/[^A-Za-z0-9]/.test(p)) return 'Include a symbol.';
+    return null;
+  }
+  function showPanel(role) {
+    document.getElementById('adminPanel').classList.toggle('visible', role === 'admin');
+    document.getElementById('doctorPanel').classList.toggle('visible', role === 'doctor');
+  }
+  function openInvite(role) {
+    pendingRole = role;
+    document.getElementById('inviteTitle').textContent = role === 'admin' ? 'Administrator Invitation' : 'Clinical Staff Invitation';
+    document.getElementById('inviteCode').value = '';
+    modal.classList.add('open');
+  }
+  function closeModal() { modal.classList.remove('open'); }
+  document.getElementById('btnAdmin').addEventListener('click', function () { openInvite('admin'); });
+  document.getElementById('btnDoctor').addEventListener('click', function () { openInvite('doctor'); });
+  document.getElementById('inviteCancel').addEventListener('click', closeModal);
+  document.getElementById('inviteClose').addEventListener('click', closeModal);
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+  document.getElementById('inviteSubmit').addEventListener('click', function () {
+    var code = document.getElementById('inviteCode').value.trim();
+    if (!code) { alert('Enter invitation code.'); return; }
+    hsPostJson('api/verify-staff-invite.php', { role: pendingRole, inviteCode: code })
+      .then(function (r) {
+        if (r.httpOk && r.data.ok) { closeModal(); showPanel(r.data.role); return; }
+        alert((r.data && r.data.error) || 'Invalid code.');
+      }).catch(function (e) { alert(e.message || hsXamppHelp()); });
+  });
+  hsGetJson('api/staff-reg-status.php').then(function (r) {
+    if (r.data && r.data.ok && r.data.authorized) showPanel(r.data.role);
+  });
+  document.getElementById('btnAdminSubmit').addEventListener('click', function () {
+    var pwd = document.getElementById('adminPassword').value;
+    var err = validatePassword(pwd);
+    if (err) { alert(err); return; }
+    hsPostJson('api/register-admin.php', {
+      email: document.getElementById('adminEmail').value.trim().toLowerCase(),
+      password: pwd,
+      fullName: document.getElementById('adminFullName').value.trim(),
+      organization: document.getElementById('adminOrg').value.trim()
+    }).then(function (r) {
+      if (r.httpOk && r.data.ok) { alert('Registered. Sign in from the home page.'); window.location.href = 'login.html'; return; }
+      alert(r.data.error || 'Failed.');
+    }).catch(function (e) { alert(e.message); });
+  });
+  document.getElementById('btnDoctorSubmit').addEventListener('click', function () {
+    var pwd = document.getElementById('docPassword').value;
+    var err = validatePassword(pwd);
+    if (err) { alert(err); return; }
+    hsPostJson('api/register-doctor.php', {
+      email: document.getElementById('docEmail').value.trim().toLowerCase(),
+      password: pwd,
+      fullName: document.getElementById('docFullName').value.trim(),
+      specialty: document.getElementById('docSpecialty').value.trim(),
+      organization: document.getElementById('docOrg').value.trim(),
+      licenseId: document.getElementById('docLicense').value.trim()
+    }).then(function (r) {
+      if (r.httpOk && r.data.ok) { alert('Registered. Sign in from the home page.'); window.location.href = 'login.html'; return; }
+      alert(r.data.error || 'Failed.');
+    }).catch(function (e) { alert(e.message); });
+  });
+})();
+</script>
+</body>
+</html>

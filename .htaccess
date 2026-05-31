@@ -1,0 +1,7 @@
+# Minimal rules — avoid "Options" here; some Apache setups forbid it in .htaccess (500 error).
+
+<IfModule mod_authz_core.c>
+    Require all granted
+</IfModule>
+
+DirectoryIndex HOME.html index.html index.php

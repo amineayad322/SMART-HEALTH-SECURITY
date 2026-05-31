@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Smart Health Security</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { --navy:#0d3d6b; --navy2:#0f4c81; --navy3:#1f78b4; --sky:#e8f4fd; --bg:#f0f5fa; --surface:#fff; --border:#dce8f4; --text:#111827; --sub:#4b6280; --green:#059669; --green-bg:#d1fae5; --red:#dc2626; --red-bg:#fee2e2; --radius:10px; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 56px; }
+    .topbar-logo { font-family: 'Syne', sans-serif; font-size: .95rem; font-weight: 800; color: var(--navy); text-decoration: none; }
+    .topbar-logo span { color: var(--navy3); }
+    .topbar a { font-size: .85rem; font-weight: 600; color: var(--sub); text-decoration: none; padding: 6px 12px; border-radius: 7px; }
+    .topbar a:hover { background: var(--sky); color: var(--navy2); }
+
+    .page { flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 8px 32px rgba(13,61,107,.1); padding: 36px; width: 100%; max-width: 440px; }
+    .card-title { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+    .card-sub   { font-size: .875rem; color: var(--sub); margin-bottom: 28px; }
+
+    .fg { margin-bottom: 16px; }
+    .fg label { display: block; font-size: .78rem; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+    .fi { width: 100%; padding: 10px 13px; border: 1.5px solid var(--border); border-radius: 8px; font-family: 'IBM Plex Sans', sans-serif; font-size: .9rem; color: var(--text); background: var(--surface); transition: border-color .13s; }
+    .fi:focus { outline: none; border-color: var(--navy3); box-shadow: 0 0 0 3px rgba(31,120,180,.1); }
+
+    .btn { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 11px; border-radius: 9px; font-family: 'IBM Plex Sans', sans-serif; font-size: .9rem; font-weight: 600; cursor: pointer; border: none; transition: all .13s; }
+    .btn-primary { background: var(--navy2); color: #fff; margin-top: 6px; }
+    .btn-primary:hover { background: var(--navy); }
+
+    .card-links { margin-top: 20px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .card-links a { font-size: .82rem; color: var(--navy2); text-decoration: none; font-weight: 600; }
+    .card-links a:hover { text-decoration: underline; }
+
+    .alert { padding: 10px 13px; border-radius: 8px; font-size: .85rem; font-weight: 500; margin-bottom: 18px; border-left: 4px solid; display: none; }
+    .alert.err { display: block; background: var(--red-bg); color: #991b1b; border-color: var(--red); }
+  </style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="topbar-logo" href="HOME.html">Smart<span>Health</span> Security</a>
+  <a href="HOME.html">← Back to Home</a>
+</nav>
+<div class="page">
+  <div class="card">
+    <div class="card-title">Sign in</div>
+    <div class="card-sub">Your role is automatically determined from your account.</div>
+    <div class="alert" id="errBar"></div>
+    <div class="fg"><label for="email">Email</label><input class="fi" id="email" type="email" required autocomplete="username" placeholder="you@example.com" /></div>
+    <div class="fg"><label for="password">Password</label><input class="fi" id="password" type="password" required autocomplete="current-password" placeholder="••••••••" /></div>
+    <button class="btn btn-primary" type="button" id="btnLogin">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+      Sign In
+    </button>
+    <div class="card-links">
+      <a href="register.html">Patient Registration</a>
+      <a href="staff-setup.html">Staff Setup</a>
+    </div>
+  </div>
+</div>
+<script src="xampp-check.js"></script>
+<script>
+  document.getElementById('btnLogin').addEventListener('click', function () {
+    var err = document.getElementById('errBar');
+    err.style.display = 'none';
+    hsPostJson('api/login.php', {
+      email: document.getElementById('email').value.trim().toLowerCase(),
+      password: document.getElementById('password').value
+    }).then(function (result) {
+      var d = result.data || {};
+      if (d.ok) { window.location.replace(d.redirect || 'HOME.html'); return; }
+      err.textContent = d.error || hsXamppHelp();
+      err.className = 'alert err';
+    }).catch(function (e) {
+      err.textContent = e.message || hsXamppHelp();
+      err.className = 'alert err';
+    });
+  });
+  document.getElementById('password').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') document.getElementById('btnLogin').click();
+  });
+</script>
+</body>
+</html>

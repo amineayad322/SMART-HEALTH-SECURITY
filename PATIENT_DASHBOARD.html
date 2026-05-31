@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Patient Portal — Smart Health Security</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy:      #0d3d6b;
+      --navy2:     #0f4c81;
+      --navy3:     #1f78b4;
+      --sky:       #e8f4fd;
+      --bg:        #f0f5fa;
+      --surface:   #ffffff;
+      --border:    #dce8f4;
+      --text:      #111827;
+      --sub:       #4b6280;
+      --green:     #059669;
+      --green-bg:  #d1fae5;
+      --red:       #dc2626;
+      --red-bg:    #fee2e2;
+      --amber:     #d97706;
+      --amber-bg:  #fef3c7;
+      --sidebar:   260px;
+      --radius:    10px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; font-size: 14px; }
+
+    /* ── SIDEBAR ── */
+    .sidebar { width: var(--sidebar); background: var(--navy); display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; z-index: 50; }
+    .sb-top { padding: 26px 22px 20px; border-bottom: 1px solid rgba(255,255,255,.09); }
+    .sb-logo { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 800; color: #fff; line-height: 1.25; }
+    .sb-logo span { color: #7dd3fc; }
+    .sb-pill { display: inline-block; margin-top: 8px; background: rgba(125,211,252,.15); border: 1px solid rgba(125,211,252,.25); color: #7dd3fc; font-family: 'IBM Plex Mono', monospace; font-size: .68rem; letter-spacing: .08em; padding: 2px 10px; border-radius: 20px; text-transform: uppercase; }
+    .sb-nav { flex: 1; padding: 14px 0; overflow-y: auto; }
+    .sb-section { padding: 10px 22px 4px; font-size: .65rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.3); }
+    .sb-item { display: flex; align-items: center; gap: 10px; padding: 10px 22px; color: rgba(255,255,255,.65); font-size: .875rem; font-weight: 500; cursor: pointer; border-left: 3px solid transparent; transition: background .13s, color .13s, border-color .13s; text-decoration: none; user-select: none; }
+    .sb-item:hover { background: rgba(255,255,255,.07); color: #fff; }
+    .sb-item.active { background: rgba(255,255,255,.1); color: #fff; border-left-color: #7dd3fc; }
+    .sb-item svg { opacity: .7; flex-shrink: 0; }
+    .sb-item.active svg { opacity: 1; }
+    .sb-foot { padding: 16px 22px; border-top: 1px solid rgba(255,255,255,.09); font-size: .8rem; color: rgba(255,255,255,.4); }
+    .sb-foot strong { display: block; color: rgba(255,255,255,.75); margin-bottom: 2px; font-size: .85rem; }
+
+    /* ── MAIN ── */
+    .main { margin-left: var(--sidebar); flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 13px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 40; }
+    .topbar-left h1 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--navy); }
+    .topbar-left .crumb { font-size: .75rem; color: var(--sub); margin-top: 1px; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .clock { font-family: 'IBM Plex Mono', monospace; font-size: .75rem; color: var(--sub); }
+    .content { padding: 26px 28px; flex: 1; }
+
+    /* ── BUTTONS ── */
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 15px; border-radius: 8px; border: none; font-family: 'IBM Plex Sans', sans-serif; font-size: .825rem; font-weight: 600; cursor: pointer; transition: all .13s; text-decoration: none; white-space: nowrap; }
+    .btn-primary { background: var(--navy2); color: #fff; }
+    .btn-primary:hover { background: var(--navy); }
+    .btn-ghost { background: transparent; color: var(--navy2); border: 1.5px solid var(--border); }
+    .btn-ghost:hover { background: var(--sky); }
+    .btn-danger { background: var(--red-bg); color: var(--red); }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-sm { padding: 5px 10px; font-size: .77rem; }
+    .btn-header { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+    .btn-header:hover { background: rgba(255,255,255,.25); }
+
+    /* ── PAGES ── */
+    .pg { display: none; }
+    .pg.on { display: block; }
+
+    /* ── PANELS ── */
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 22px; }
+    .panel-hd { padding: 14px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .panel-title { font-family: 'Syne', sans-serif; font-size: .9rem; font-weight: 700; color: var(--navy); }
+    .panel-bd { padding: 18px; }
+    .panel-bd-0 { padding: 0; }
+
+    /* ── STATS ── */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; display: flex; align-items: center; gap: 14px; }
+    .stat-ico { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .ico-blue   { background: #dbeafe; color: var(--navy2); }
+    .ico-green  { background: var(--green-bg); color: var(--green); }
+    .ico-amber  { background: var(--amber-bg); color: var(--amber); }
+    .ico-purple { background: #ede9fe; color: #7c3aed; }
+    .stat-lbl { font-size: .72rem; color: var(--sub); font-weight: 500; margin-bottom: 2px; }
+    .stat-val { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 700; line-height: 1; }
+
+    /* ── TABLE ── */
+    table { width: 100%; border-collapse: collapse; }
+    thead th { text-align: left; padding: 10px 14px; font-size: .68rem; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--sub); border-bottom: 1px solid var(--border); background: #f8fbff; }
+    tbody td { padding: 11px 14px; font-size: .85rem; border-bottom: 1px solid #f1f5fb; vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fbff; }
+
+    /* ── BADGES ── */
+    .badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: .7rem; font-weight: 600; }
+    .b-green  { background: var(--green-bg); color: #065f46; }
+    .b-red    { background: var(--red-bg);   color: #991b1b; }
+    .b-amber  { background: var(--amber-bg); color: #92400e; }
+    .b-blue   { background: #dbeafe;         color: #1e40af; }
+    .b-navy   { background: var(--sky);      color: var(--navy2); }
+    .b-purple { background: #ede9fe;         color: #6d28d9; }
+
+    /* ── ALERT ── */
+    .alert-bar { padding: 11px 16px; border-radius: 8px; font-size: .85rem; font-weight: 500; margin-bottom: 18px; border-left: 4px solid; display: none; }
+    .alert-ok  { background: var(--green-bg); color: #065f46; border-color: var(--green); }
+    .alert-err { background: var(--red-bg);   color: #991b1b; border-color: var(--red); }
+
+    /* ── FORM ── */
+    .fg { margin-bottom: 13px; }
+    .fg label { display: block; font-size: .78rem; font-weight: 600; margin-bottom: 5px; color: var(--text); }
+    .fi { width: 100%; padding: 8px 11px; border: 1.5px solid var(--border); border-radius: 7px; font-family: 'IBM Plex Sans', sans-serif; font-size: .875rem; color: var(--text); background: var(--surface); transition: border-color .13s; }
+    .fi:focus { outline: none; border-color: var(--navy3); }
+    .fi-mono { font-family: 'IBM Plex Mono', monospace; }
+    textarea.fi { resize: vertical; min-height: 72px; }
+    .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media(max-width:640px) { .frow { grid-template-columns: 1fr; } }
+
+    /* ── CARE TEAM CARD ── */
+    .care-card { background: var(--sky); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px; display: flex; gap: 16px; align-items: center; }
+    .care-avatar { width: 52px; height: 52px; border-radius: 13px; background: linear-gradient(135deg, #38bdf8, var(--navy2)); color: #fff; font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .care-name { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--navy); }
+    .care-sub  { font-size: .78rem; color: var(--sub); margin-top: 3px; }
+
+    /* ── DEV TAG ── */
+    .dev-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 20px; font-size: .72rem; font-weight: 600; border: 1.5px solid; margin: 2px; }
+    .dev-tag.hospital { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
+    .dev-tag.personal { background: #fef9c3; color: #854d0e; border-color: #fde68a; }
+  </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside class="sidebar">
+  <div class="sb-top">
+    <div class="sb-logo">Smart<span>Health</span><br>Security</div>
+    <div class="sb-pill">Patient Portal</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-section">Overview</div>
+    <a class="sb-item active" onclick="go('dash',this)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      Dashboard
+    </a>
+
+    <div class="sb-section">My Health</div>
+    <a class="sb-item" onclick="go('health',this)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Health Readings
+    </a>
+    <a class="sb-item" onclick="go('rx',this)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Prescriptions
+    </a>
+
+    <div class="sb-section">Devices</div>
+    <a class="sb-item" onclick="go('mydevs',this)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>
+      My Devices
+    </a>
+    <a class="sb-item" onclick="go('request-hosp',this)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Request Hospital Device
+    </a>
+    <a class="sb-item" onclick="go('request-personal',this)">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Personal Device
+    </a>
+
+    <div class="sb-section">Account</div>
+    <a class="sb-item" href="HOME.html">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      Back to Home
+    </a>
+    <a class="sb-item" onclick="doLogout()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Logout
+    </a>
+  </nav>
+  <div class="sb-foot">
+    <strong id="sbName">Patient</strong>
+    <span id="sbSub">—</span>
+  </div>
+</aside>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 id="pgTitle">Dashboard</h1>
+      <div class="crumb" id="pgCrumb">Patient / Overview</div>
+    </div>
+    <div class="topbar-right">
+      <span class="clock" id="clock"></span>
+    </div>
+  </header>
+
+  <div class="content">
+    <div class="alert-bar" id="alertBar"></div>
+
+    <!-- ════ DASHBOARD ════ -->
+    <div class="pg on" id="pg-dash">
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-ico ico-blue">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="17" r="1" fill="currentColor"/></svg>
+          </div>
+          <div><div class="stat-lbl">My Devices</div><div class="stat-val" id="s-devs">—</div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-ico ico-green">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <div><div class="stat-lbl">Health Records</div><div class="stat-val" id="s-health">—</div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-ico ico-purple">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <div><div class="stat-lbl">Prescriptions</div><div class="stat-val" id="s-rx">—</div></div>
+        </div>
+        <div class="stat">
+          <div class="stat-ico ico-amber">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <div><div class="stat-lbl">Pending Requests</div><div class="stat-val" id="s-req">—</div></div>
+        </div>
+      </div>
+
+      <!-- Care team -->
+      <div class="panel" style="margin-bottom:22px">
+        <div class="panel-hd"><div class="panel-title">My care team</div></div>
+        <div class="panel-bd" id="doctorBox">
+          <div style="color:var(--sub)">Loading…</div>
+        </div>
+      </div>
+
+      <!-- Recent health readings -->
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">Recent Health Readings</div>
+          <button class="btn btn-ghost btn-sm" onclick="go('health',document.querySelector('.sb-item[onclick*=health]'))">View All</button>
+        </div>
+        <div class="panel-bd-0">
+          <table>
+            <thead><tr><th>Date</th><th>Blood Pressure</th><th>Temp (°C)</th><th>Heart Rate</th><th>Notes</th></tr></thead>
+            <tbody id="dashHealthBody"><tr><td colspan="5" style="text-align:center;padding:22px;color:var(--sub)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ HEALTH READINGS ════ -->
+    <div class="pg" id="pg-health">
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">Health Readings</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadHealth()">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.18-6.81"/></svg>
+            Refresh
+          </button>
+        </div>
+        <div class="panel-bd-0">
+          <table>
+            <thead><tr><th>Date</th><th>Blood Pressure</th><th>Temp (°C)</th><th>Heart Rate</th><th>Notes</th></tr></thead>
+            <tbody id="healthBody"><tr><td colspan="5" style="text-align:center;padding:22px;color:var(--sub)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ PRESCRIPTIONS ════ -->
+    <div class="pg" id="pg-rx">
+      <div class="panel">
+        <div class="panel-hd">
+          <div class="panel-title">Prescriptions</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadRx()">
+            <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.18-6.81"/></svg>
+            Refresh
+          </button>
+        </div>
+        <div class="panel-bd-0">
+          <table>
+            <thead><tr><th>Date</th><th>Doctor</th><th>Status</th><th>Description</th></tr></thead>
+            <tbody id="rxBody"><tr><td colspan="4" style="text-align:center;padding:22px;color:var(--sub)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ MY DEVICES ════ -->
+    <div class="pg" id="pg-mydevs">
+      <div class="panel" style="margin-bottom:22px">
+        <div class="panel-hd"><div class="panel-title">Assigned Devices</div></div>
+        <div class="panel-bd-0">
+          <table>
+            <thead><tr><th>Name</th><th>Type</th><th>Serial</th><th>Category</th><th>Status</th><th>Assigned</th></tr></thead>
+            <tbody id="myDevBody"><tr><td colspan="6" style="text-align:center;padding:22px;color:var(--sub)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title">Device Requests</div></div>
+        <div class="panel-bd-0">
+          <table>
+            <thead><tr><th>Date</th><th>Device</th><th>Serial</th><th>Status</th></tr></thead>
+            <tbody id="reqBody"><tr><td colspan="4" style="text-align:center;padding:22px;color:var(--sub)">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ REQUEST HOSPITAL DEVICE ════ -->
+    <div class="pg" id="pg-request-hosp">
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title">Request a Hospital Device</div></div>
+        <div class="panel-bd">
+          <p style="font-size:.82rem;color:var(--sub);margin-bottom:14px">Choose a device from the hospital inventory. Your doctor must approve before it is assigned to you.</p>
+          <div class="fg">
+            <label>Available devices</label>
+            <select class="fi" id="availDev"><option value="">Loading…</option></select>
+          </div>
+          <div class="fg">
+            <label>Note to doctor (optional)</label>
+            <input class="fi" id="claimNote" type="text" placeholder="Why you need this device…" />
+          </div>
+          <button class="btn btn-primary" type="button" id="btnClaim">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            Send request to doctor
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ REQUEST PERSONAL DEVICE ════ -->
+    <div class="pg" id="pg-request-personal">
+      <div class="panel">
+        <div class="panel-hd"><div class="panel-title">Request to Add a Personal Device</div></div>
+        <div class="panel-bd">
+          <p style="font-size:.82rem;color:var(--sub);margin-bottom:14px">Ask your doctor to register your own device. The serial number must <strong>not</strong> already exist in the system.</p>
+          <div class="frow">
+            <div class="fg">
+              <label>Device name</label>
+              <input class="fi" id="pdName" type="text" placeholder="e.g. My Blood Pressure Monitor" />
+            </div>
+            <div class="fg">
+              <label>Device type</label>
+              <select class="fi" id="pdType">
+                <option value="">Select type…</option>
+                <option value="blood_pressure">Blood Pressure Monitor</option>
+                <option value="thermometer">Thermometer</option>
+                <option value="heart_rate">Heart Rate Monitor</option>
+                <option value="oximeter">Pulse Oximeter</option>
+                <option value="glucometer">Glucometer</option>
+                <option value="ecg">ECG Monitor</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="fg">
+            <label>Serial number</label>
+            <input class="fi fi-mono" id="pdSerial" type="text" placeholder="e.g. MY-DEVICE-SN-001" />
+          </div>
+          <div class="fg">
+            <label>Note to doctor (optional)</label>
+            <input class="fi" id="pdNote" type="text" placeholder="Why you need this device registered…" />
+          </div>
+          <button class="btn btn-primary" type="button" id="btnPersonalDev">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            Send request to doctor
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script src="xampp-check.js"></script>
+<script>
+/* ── Clock ── */
+setInterval(function () { document.getElementById('clock').textContent = new Date().toLocaleTimeString(); }, 1000);
+document.getElementById('clock').textContent = new Date().toLocaleTimeString();
+
+/* ── Page routing ── */
+var PAGES = {
+  'dash':             ['Dashboard',              'Patient / Overview'],
+  'health':           ['Health Readings',        'Patient / Health'],
+  'rx':               ['Prescriptions',          'Patient / Prescriptions'],
+  'mydevs':           ['My Devices',             'Patient / Devices'],
+  'request-hosp':     ['Request Hospital Device','Patient / Devices'],
+  'request-personal': ['Add Personal Device',    'Patient / Devices'],
+};
+function go(page, el) {
+  document.querySelectorAll('.pg').forEach(function (p) { p.classList.remove('on'); });
+  document.querySelectorAll('.sb-item').forEach(function (n) { n.classList.remove('active'); });
+  document.getElementById('pg-' + page).classList.add('on');
+  if (el) el.classList.add('active');
+  var meta = PAGES[page] || [page, ''];
+  document.getElementById('pgTitle').textContent = meta[0];
+  document.getElementById('pgCrumb').textContent = meta[1];
+  hideAlert();
+  if (page === 'dash')             { loadHealth(true); loadDashStats(); }
+  if (page === 'health')           loadHealth(false);
+  if (page === 'rx')               loadRx();
+  if (page === 'mydevs')           { loadMyDevs(); loadReqs(); }
+  if (page === 'request-hosp')     loadAvail();
+}
+
+/* ── Alert ── */
+function showAlert(msg, ok) {
+  var b = document.getElementById('alertBar');
+  b.textContent = msg;
+  b.className = 'alert-bar ' + (ok ? 'alert-ok' : 'alert-err');
+  b.style.display = 'block';
+  clearTimeout(showAlert._t);
+  showAlert._t = setTimeout(hideAlert, 6000);
+}
+function hideAlert() { document.getElementById('alertBar').style.display = 'none'; }
+
+/* ── Status badge ── */
+function statBadge(s) {
+  var map = {
+    'Approuvee': 'b-green', 'EnAttente': 'b-amber', 'Refusee': 'b-red',
+    'Attribue': 'b-blue', 'Disponible': 'b-navy', 'Validee': 'b-green',
+    'Brouillon': 'b-amber', 'Annulee': 'b-red', 'Personnel': 'b-purple'
+  };
+  return '<span class="badge ' + (map[s] || 'b-navy') + '">' + s + '</span>';
+}
+
+/* ── Load Profile ── */
+function loadProfile() {
+  hsGetJson('api/patient-actions.php?action=profile').then(function (r) {
+    if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+    if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+    if (!r.httpOk || !r.data.ok) throw new Error();
+    var p = r.data.profile || {};
+    document.getElementById('sbName').textContent = p.full_name || 'Patient';
+    document.getElementById('sbSub').textContent  = p.numero_dossier ? 'Dossier ' + p.numero_dossier : (p.email || '');
+
+    var initials = (p.doctor_name || 'DR').split(' ').map(function(w){return w[0]||'';}).join('').slice(0,2).toUpperCase();
+    document.getElementById('doctorBox').innerHTML =
+      '<div class="care-card">' +
+        '<div class="care-avatar">' + initials + '</div>' +
+        '<div>' +
+          '<div class="care-name">' + (p.doctor_name || 'No doctor assigned') + '</div>' +
+          '<div class="care-sub">' +
+            (p.doctor_specialty ? p.doctor_specialty + ' · ' : '') +
+            (p.doctor_email || '') +
+          '</div>' +
+          '<div class="care-sub" style="margin-top:6px">' +
+            '<strong>Phone:</strong> ' + (p.phone || '—') +
+            ' &nbsp;·&nbsp; <strong>DOB:</strong> ' + (p.dob || '—') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+  }).catch(function () { window.location.href = 'login.html'; });
+}
+
+/* ── Load Health ── */
+function healthRow(x) {
+  return '<tr><td style="font-family:\'IBM Plex Mono\',monospace;font-size:.75rem;color:var(--sub)">' + x.date_mesure +
+    '</td><td>' + (x.tension || '—') +
+    '</td><td>' + x.temperature +
+    '</td><td>' + x.rythme_cardiaque +
+    '</td><td style="font-size:.8rem;color:var(--sub)">' + String(x.commentaires || '').replace(/</g,'&lt;') + '</td></tr>';
+}
+function loadHealth(dashOnly) {
+  hsGetJson('api/patient-actions.php?action=my_health').then(function (r) {
+    if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+    if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+    var rows = (r.httpOk && r.data.ok) ? (r.data.records || []) : [];
+    var empty = '<tr><td colspan="5" style="text-align:center;padding:22px;color:var(--sub)">No readings yet.</td></tr>';
+    if (dashOnly) {
+      document.getElementById('dashHealthBody').innerHTML = rows.length ? rows.slice(0,5).map(healthRow).join('') : empty;
+      document.getElementById('s-health').textContent = rows.length;
+    } else {
+      document.getElementById('healthBody').innerHTML = rows.length ? rows.map(healthRow).join('') : empty;
+    }
+  }).catch(function () {});
+}
+
+/* ── Load Rx ── */
+function loadRx() {
+  hsGetJson('api/patient-actions.php?action=my_prescriptions').then(function (r) {
+    if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+    if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+    var rows = (r.httpOk && r.data.ok) ? (r.data.prescriptions || []) : [];
+    document.getElementById('rxBody').innerHTML = rows.length ? rows.map(function (x) {
+      return '<tr><td style="font-family:\'IBM Plex Mono\',monospace;font-size:.75rem;color:var(--sub)">' + x.date_prescription +
+        '</td><td style="font-size:.78rem;color:var(--sub)">' + x.doctor_email +
+        '</td><td>' + statBadge(x.statut) +
+        '</td><td style="font-size:.82rem">' + String(x.description || '').replace(/</g,'&lt;') + '</td></tr>';
+    }).join('') : '<tr><td colspan="4" style="text-align:center;padding:22px;color:var(--sub)">No prescriptions.</td></tr>';
+    document.getElementById('s-rx').textContent = rows.length;
+  }).catch(function () {});
+}
+
+/* ── Load Available Devices ── */
+function loadAvail() {
+  hsGetJson('api/patient-actions.php?action=available_devices').then(function (r) {
+    if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+    if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+    var devs = (r.httpOk && r.data.ok) ? (r.data.devices || []) : [];
+    document.getElementById('availDev').innerHTML = devs.length
+      ? '<option value="">Select a device…</option>' + devs.map(function (d) {
+          return '<option value="' + d.id + '">' + d.name + ' (' + d.type + ') — ' + d.serial_number + ' @ ' + (d.hospital_nom || '') + '</option>';
+        }).join('')
+      : '<option value="">No devices available right now</option>';
+  }).catch(function () {
+    document.getElementById('availDev').innerHTML = '<option value="">Could not load list</option>';
+  });
+}
+
+/* ── Load My Devices ── */
+function loadMyDevs() {
+  hsGetJson('api/patient-actions.php?action=my_devices').then(function (r) {
+    if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+    if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+    var rows = (r.httpOk && r.data.ok) ? (r.data.devices || []) : [];
+    document.getElementById('myDevBody').innerHTML = rows.length ? rows.map(function (d) {
+      var isPersonal = (d.category || '').toLowerCase() === 'personnel';
+      var catTag = isPersonal
+        ? '<span class="dev-tag personal">🏠 Personal</span>'
+        : '<span class="dev-tag hospital">🏥 Hospital</span>';
+      return '<tr><td style="font-weight:600">' + d.name +
+        '</td><td><span class="badge b-navy">' + d.type +
+        '</span></td><td style="font-family:\'IBM Plex Mono\',monospace;font-size:.75rem;color:var(--sub)">' + d.serial_number +
+        '</td><td>' + catTag +
+        '</td><td>' + statBadge(d.statut) +
+        '</td><td style="font-size:.75rem;color:var(--sub)">' + (d.date_attribution || '—') + '</td></tr>';
+    }).join('') : '<tr><td colspan="6" style="text-align:center;padding:22px;color:var(--sub)">No devices assigned.</td></tr>';
+    document.getElementById('s-devs').textContent = rows.length;
+  }).catch(function () {});
+}
+
+/* ── Load Requests ── */
+function loadReqs() {
+  hsGetJson('api/patient-actions.php?action=my_device_requests').then(function (r) {
+    if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+    if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+    var rows = (r.httpOk && r.data.ok) ? (r.data.requests || []) : [];
+    document.getElementById('reqBody').innerHTML = rows.length ? rows.map(function (x) {
+      var serial  = x.serial_number || x.personal_serial || '—';
+      var devName = x.device_name   || x.personal_name   || '(Personal device)';
+      return '<tr><td style="font-family:\'IBM Plex Mono\',monospace;font-size:.75rem;color:var(--sub)">' + x.requested_at +
+        '</td><td style="font-weight:600">' + devName +
+        '</td><td style="font-family:\'IBM Plex Mono\',monospace;font-size:.75rem;color:var(--sub)">' + serial +
+        '</td><td>' + statBadge(x.statut) + '</td></tr>';
+    }).join('') : '<tr><td colspan="4" style="text-align:center;padding:22px;color:var(--sub)">No requests yet.</td></tr>';
+    var pending = rows.filter(function(x){return x.statut === 'EnAttente';}).length;
+    document.getElementById('s-req').textContent = pending;
+  }).catch(function () {});
+}
+
+/* ── Dashboard stats aggregation ── */
+function loadDashStats() {
+  loadProfile();
+  loadHealth(true);
+  loadRx();
+  loadMyDevs();
+  loadReqs();
+}
+
+function refreshAll() {
+  loadDashStats();
+  loadAvail();
+}
+
+/* ── Claim hospital device ── */
+document.getElementById('btnClaim').addEventListener('click', function () {
+  var id = parseInt(document.getElementById('availDev').value, 10);
+  if (!id) { showAlert('Select a device.', false); return; }
+  hsPostJson('api/patient-actions.php', {
+    action: 'request_device',
+    device_id: id,
+    commentaire: document.getElementById('claimNote').value.trim()
+  }).then(function (r) {
+    if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+    if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+    showAlert((r.data && r.data.message) || (r.data.ok ? 'Request sent.' : 'Request failed'), !!r.data.ok);
+    if (r.data && r.data.ok) { document.getElementById('claimNote').value = ''; refreshAll(); }
+  }).catch(function (e) { showAlert(e.message || 'Error', false); });
+});
+
+/* ── Request personal device ── */
+document.getElementById('btnPersonalDev').addEventListener('click', function () {
+  var name   = document.getElementById('pdName').value.trim();
+  var type   = document.getElementById('pdType').value;
+  var serial = document.getElementById('pdSerial').value.trim();
+  var note   = document.getElementById('pdNote').value.trim();
+  if (!name)   { showAlert('Enter a device name.', false); return; }
+  if (!type)   { showAlert('Select a device type.', false); return; }
+  if (!serial) { showAlert('Enter the serial number.', false); return; }
+  hsPostJson('api/patient-actions.php', {
+    action: 'request_personal_device',
+    device_name: name,
+    device_type: type,
+    serial: serial,
+    commentaire: note
+  }).then(function (r) {
+    if (typeof hsRedirectIfAuthNeeded === 'function' && hsRedirectIfAuthNeeded(r)) return;
+    if (r.status === 401 || r.status === 403) { window.location.href = 'login.html'; return; }
+    showAlert((r.data && r.data.message) || 'Request failed', !!r.data.ok);
+    if (r.data && r.data.ok) {
+      document.getElementById('pdName').value = '';
+      document.getElementById('pdType').value = '';
+      document.getElementById('pdSerial').value = '';
+      document.getElementById('pdNote').value = '';
+      refreshAll();
+    }
+  }).catch(function (e) { showAlert(e.message || 'Error', false); });
+});
+
+/* ── Logout ── */
+function doLogout() {
+  hsPostJson('api/logout.php', {}).finally(function () { window.location.href = 'login.html'; });
+}
+
+/* ── Init ── */
+hsGetJson('api/session.php').then(function (r) {
+  if (!r.data || !r.data.ok || r.data.role !== 'user') {
+    window.location.href = 'login.html';
+    return;
+  }
+  refreshAll();
+}).catch(function () { window.location.href = 'login.html'; });
+</script>
+</body>
+</html>
